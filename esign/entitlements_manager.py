@@ -12,12 +12,15 @@ class EntitlementsManager:
     def __init__(self, config: ConfigHandler):
         self.config = config
         self.logger = Logger()
+        self.provision = None
 
     async def _check_provisioning_profile(self, identity: str, provisioning_profile_path: str) -> bool:
-        self.provision = EProvision(provisioning_profile_path)
+        if self.provision is None:
+            self.provision = EProvision(provisioning_profile_path)
         return self.provision.contain_cer_identity(identity)
         
     async def process(self, identity: str, app_path: str, provisioning_profile_path: str):
+        self.provision = EProvision(provisioning_profile_path)
         if not await self._check_provisioning_profile(identity, provisioning_profile_path):
             raise EntitlementsError("Certificate and provisioning profile do not match")
 

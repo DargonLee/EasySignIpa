@@ -39,11 +39,13 @@ class EncryptionChecker:
 
     async def check_app_encryption(self, executable_path: str, prepared_app_path: str) -> bool:
         try:
-            otool_cmd = (
-                'otool -l {} | grep cryptid'.format(executable_path)
+            result = subprocess.run(
+                ['otool', '-l', executable_path],
+                capture_output=True,
+                text=True,
+                check=False,
             )
-            otool_cmd_result = subprocess.getoutput(otool_cmd)
-            is_encrypted = 'cryptid 1' in otool_cmd_result
+            is_encrypted = 'cryptid 1' in result.stdout
             is_invalid_path = any(substring in prepared_app_path for substring in ['PlugIns', 'Frameworks', 'Extensions'])
             if is_encrypted and not is_invalid_path:
                 raise EncryptionCheckError("The application is encrypted")
@@ -95,7 +97,8 @@ class EncryptionChecker:
                         if is_encrypted:
                             self.logger.warning(f"Plugin encrypted: {plugin} will be removed")
                             shutil.rmtree(plugin_path)
-                        self.logger.default(f"PlugIn not encrypted: {plugin} ")
+                        else:
+                            self.logger.default(f"PlugIn not encrypted: {plugin} ")
         except Exception as e:
             raise EncryptionCheckError(f"An error occurred while checking the plugin encryption status: {str(e)}")
 
@@ -111,7 +114,8 @@ class EncryptionChecker:
                         if is_encrypted:
                             self.logger.warning(f"Extensions encrypted: {extension} will be removed")
                             shutil.rmtree(extension_path)
-                        self.logger.default(f"Extensions not encrypted: {extension} ")
+                        else:
+                            self.logger.default(f"Extensions not encrypted: {extension} ")
         except Exception as e:
             raise EncryptionCheckError(f"An error occurred while checking the Extensions encryption status: {str(e)}")
 

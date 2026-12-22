@@ -3,6 +3,7 @@ from esign.app_signer import AppSigner
 from esign.econfig import ConfigHandler
 from esign.eupdate import EUpdate
 from esign import __version__
+from esign.exceptions import ESignError
 
 def main():
     parser = argparse.ArgumentParser(description="IPA Resigning Tool")
@@ -40,30 +41,33 @@ def main():
 
     config = ConfigHandler()
 
-    if args.command == "sign":
-        signer = AppSigner(config)
-        options = {
-            'inject_dylibs': args.inject,
-            'output_path': args.output,
-            'release': args.release,
-            'bundle_id': args.bundle_id,
-            'bundle_name': args.bundle_name,
-            'device_id': args.device_id,
-            'print_info': args.info,
-            'restore_symbol': args.symbol,
-            'install': args.install,
-            'reinstall': args.reinstall,
-            'no_clear_plugins': args.no_clear_plugins,
-        }
-        signer.run(args.file, options)
-    elif args.command == "update":
-        updater = EUpdate(config)
-        if args.profile_path:
-            updater.update_mobileprovision(args.profile_path, args.update_model)
-        elif args.identity_value:
-            updater.update_identity(args.identity_value, args.update_model)
-    elif args.command == "version":
-        print(f"ESign version: {__version__}")
+    try:
+        if args.command == "sign":
+            signer = AppSigner(config)
+            options = {
+                'inject_dylibs': args.inject,
+                'output_path': args.output,
+                'release': args.release,
+                'bundle_id': args.bundle_id,
+                'bundle_name': args.bundle_name,
+                'device_id': args.device_id,
+                'print_info': args.info,
+                'restore_symbol': args.symbol,
+                'install': args.install,
+                'reinstall': args.reinstall,
+                'no_clear_plugins': args.no_clear_plugins,
+            }
+            signer.run(args.file, options)
+        elif args.command == "update":
+            updater = EUpdate(config)
+            if args.profile_path:
+                updater.update_mobileprovision(args.profile_path, args.update_model)
+            elif args.identity_value:
+                updater.update_identity(args.identity_value, args.update_model)
+        elif args.command == "version":
+            print(f"ESign version: {__version__}")
+    except ESignError as exc:
+        raise SystemExit(1) from exc
 
 if __name__ == "__main__":
     main()
