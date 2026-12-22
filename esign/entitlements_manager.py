@@ -81,7 +81,9 @@ class EntitlementsManager:
         return plist_data.get('Entitlements', {})
 
     async def _update_entitlements(self, entitlements: dict):
-        entitlements_path = os.path.join(self.config.get('esign_dir'), 'entitlements.plist')
+        entitlements_dir = self.config.get('esign_dir')
+        os.makedirs(entitlements_dir, exist_ok=True)
+        entitlements_path = os.path.join(entitlements_dir, 'entitlements.plist')
         if os.path.exists(entitlements_path):
             os.remove(entitlements_path)
 
