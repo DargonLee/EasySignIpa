@@ -62,7 +62,6 @@ class EUpdate:
     def list_config(self):
         try:
             all_config = self.config.get_all()
-            self.logger.error(f"An unknown error occurred while updating tool path: {str(e)}")
             for section, options in all_config.items():
                 self.logger.info(f"[{section}]")
                 for key, value in options.items():
