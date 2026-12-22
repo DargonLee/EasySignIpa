@@ -15,6 +15,7 @@ class DylibInjector:
         self.logger.info(f"Injecting dynamic libraries: {paths}")
         try:
             executable_path = self._get_executable_path(app_path)
+            await self._remove_existing_signature(executable_path)
             for path in paths:
                 if path.endswith('.dylib'):
                     await self._inject_dylib(executable_path, path)
@@ -40,6 +41,25 @@ class DylibInjector:
                 f"CFBundleExecutable is missing in {plist_path}"
             )
         return os.path.join(app_path, executable_name)
+
+    async def _remove_existing_signature(self, executable_path: str) -> None:
+        # optool edits load commands in place, which can corrupt an existing
+        # embedded code signature and make the later codesign call fail with
+        # "object file format unrecognized, invalid, or unsuitable".
+        # Strip the old signature first so optool works on a clean Mach-O.
+        process = await asyncio.create_subprocess_exec(
+            'codesign',
+            '--remove-signature',
+            executable_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await process.communicate()
+        if process.returncode != 0:
+            self.logger.warning(
+                f"Failed to remove existing signature from {executable_path}: "
+                f"{stderr.decode(errors='replace').strip()}"
+            )
 
     async def _inject_framework(self, executable_path: str, framework_path: str):
         frameworks_dir = os.path.join(os.path.dirname(executable_path), 'Frameworks')
@@ -70,7 +90,8 @@ class DylibInjector:
         stdout, stderr = await process.communicate()
 
         if process.returncode != 0:
-            raise DylibInjectionError(f"Injection failed for {framework_path}: {stderr.decode()}")
+            error_text = stderr.decode(errors="replace").strip() or stdout.decode(errors="replace").strip()
+            raise DylibInjectionError(f"Injection failed for {framework_path}: {error_text}")
         self.logger.info(f"Successfully injected framework: {framework_name}")
 
     async def _inject_dylib(self, executable_path: str, dylib_path: str):
@@ -97,5 +118,6 @@ class DylibInjector:
         stdout, stderr = await process.communicate()
         
         if process.returncode != 0:
-            raise DylibInjectionError(f"Injection failed for {dylib_name}: {stderr.decode()}")
+            error_text = stderr.decode(errors="replace").strip() or stdout.decode(errors="replace").strip()
+            raise DylibInjectionError(f"Injection failed for {dylib_name}: {error_text}")
         self.logger.info(f"Successfully injected dynamic library: {dylib_name}")
